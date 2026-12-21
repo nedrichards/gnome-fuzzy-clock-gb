@@ -19,6 +19,9 @@ export default class FuzzyClockGbExtension extends Extension {
         // Shell binds clock to text first. Watching text as well would react
         // to our own writes and compete with other label customisations.
         try {
+            // Shell can destroy the label before the last tick during logout.
+            const destroyId = this._clockDisplay.connect('destroy', () => this._disconnect());
+            this._signalHandles.push([this._clockDisplay, destroyId]);
             const clockId = this._clock.connect('notify::clock', () => this._syncClockDisplay());
             this._signalHandles.push([this._clock, clockId]);
             for (const key of ['clock-show-date', 'clock-show-weekday']) {
@@ -34,21 +37,25 @@ export default class FuzzyClockGbExtension extends Extension {
     }
 
     disable() {
-        for (const [object, id] of this._signalHandles ?? [])
-            object.disconnect(id);
-
         const display = this._clockDisplay;
         const clock = this._clock;
         const lastLabel = this._lastLabel;
+        this._disconnect();
+
+        if (display && display.text === lastLabel)
+            display.set_text(clock.clock);
+    }
+
+    _disconnect() {
+        for (const [object, id] of this._signalHandles ?? [])
+            object.disconnect(id);
+
         this._signalHandles = null;
         this._settings = null;
         this._format = null;
         this._clock = null;
         this._clockDisplay = null;
         this._lastLabel = null;
-
-        if (display && display.text === lastLabel)
-            display.set_text(clock.clock);
     }
 
     _syncSettings() {

@@ -12,6 +12,7 @@ function check(condition, message) {
 }
 
 const Label = GObject.registerClass({
+    Signals: {destroy: {}},
     Properties: {
         'text': GObject.ParamSpec.string('text', '', '', GObject.ParamFlags.READWRITE, ''),
     },
@@ -98,3 +99,10 @@ check(writes <= 2 && label.text === 'Other clock', 'Competing label writers loop
 label.disconnect(rival);
 extension.disable();
 check(label.text === 'Other clock', 'Disable overwrote another label');
+
+extension.enable();
+label.emit('destroy');
+clock.notify('clock');
+settings.set_boolean('clock-show-date', false);
+check(label.text === clock.clock, 'Tick after label destruction reached the extension');
+extension.disable();

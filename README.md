@@ -16,47 +16,29 @@ release to `metadata.json`, verify the extension against that GNOME release.
 
 ## Install
 
-For a local checkout install, run:
+To link this checkout into your local GNOME Shell extensions directory, run
 
 ```sh
 ./scripts/install-local.sh
 gnome-extensions enable fuzzy-clock-gb@nedrichards
 ```
 
-If GNOME Shell does not pick it up immediately, restart the shell on X11 or log
-out and back in on Wayland.
-
-To build a distributable zip instead:
+The script replaces existing symlinks and leaves packaged installations alone.
+To update a packaged installation, build and [check the ZIP](docs/maintenance.md)
+first, then run
 
 ```sh
-./scripts/package.sh
+gnome-extensions install --force dist/fuzzy-clock-gb@nedrichards.shell-extension.zip
 ```
+
+Restart Shell on X11 or log out and back in on Wayland to load changed code.
+To disable the extension, run `./scripts/disable-local.sh`.
 
 ## Development
 
-Run lint, syntax checks, and unit tests with:
-
-```sh
-npm test
-```
-
-Install the extension from this checkout into your local GNOME Shell extensions directory with:
-
-```sh
-./scripts/install-local.sh
-```
-
-Disable the installed extension with:
-
-```sh
-./scripts/disable-local.sh
-```
-
-Create a distributable zip with:
-
-```sh
-./scripts/package.sh
-```
+Run `npm test` for lint, syntax checks and formatting tests.
+Run `bash tests/lifecycle.sh` to exercise the clock with GJS and isolated settings.
+Build the ZIP with `./scripts/package.sh`.
 
 ---
 *Co authored with Codex, and although I don't think it would fall foul of the

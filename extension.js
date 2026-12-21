@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {buildPanelLabel} from './fuzzyTime.js';
+import {createPanelFormatter} from './fuzzyTime.js';
 
 export default class FuzzyClockGbExtension extends Extension {
     enable() {
@@ -19,16 +19,14 @@ export default class FuzzyClockGbExtension extends Extension {
         // Shell binds clock to text first. Watching text as well would react
         // to our own writes and compete with other label customisations.
         try {
-            for (const [object, signal] of [
-                [this._clock, 'notify::clock'],
-                [this._settings, 'changed::clock-show-date'],
-                [this._settings, 'changed::clock-show-weekday'],
-            ]) {
-                const id = object.connect(signal, () => this._syncClockDisplay());
-                this._signalHandles.push([object, id]);
+            const clockId = this._clock.connect('notify::clock', () => this._syncClockDisplay());
+            this._signalHandles.push([this._clock, clockId]);
+            for (const key of ['clock-show-date', 'clock-show-weekday']) {
+                const id = this._settings.connect(`changed::${key}`, () => this._syncSettings());
+                this._signalHandles.push([this._settings, id]);
             }
 
-            this._syncClockDisplay();
+            this._syncSettings();
         } catch (error) {
             this.disable();
             throw error;
@@ -44,6 +42,7 @@ export default class FuzzyClockGbExtension extends Extension {
         const lastLabel = this._lastLabel;
         this._signalHandles = null;
         this._settings = null;
+        this._format = null;
         this._clock = null;
         this._clockDisplay = null;
         this._lastLabel = null;
@@ -52,12 +51,16 @@ export default class FuzzyClockGbExtension extends Extension {
             display.set_text(clock.clock);
     }
 
-    _syncClockDisplay() {
-        const nextText = buildPanelLabel(new Date(), {
+    _syncSettings() {
+        this._format = createPanelFormatter({
             showDate: this._settings.get_boolean('clock-show-date'),
             showWeekday: this._settings.get_boolean('clock-show-weekday'),
         });
+        this._syncClockDisplay();
+    }
 
+    _syncClockDisplay() {
+        const nextText = this._format(new Date());
         if (this._clockDisplay.text !== nextText) {
             this._lastLabel = nextText;
             this._clockDisplay.set_text(nextText);

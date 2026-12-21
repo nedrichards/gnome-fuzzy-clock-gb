@@ -16,8 +16,8 @@ VERSIONS = [str(n) for n in range(45, 52)]
 # Deliberately invalidate the schema exception on ANY runtime source change.
 # Re-review system-schema-only usage before refreshing these fingerprints.
 SCHEMA_SOURCES = {
-    "extension.js": "8f881e12d4c2320017fc4f44c9e233a1370b2bb0d05e517a660678b15e74334f",
-    "fuzzyTime.js": "dbc82a3268797f18c2e6a1fddf942ddf7ae31e9deef36119eb50f85f96fa86ea",
+    "extension.js": "1780ea1486f59c9b9572a38f790cce06aa2a5a0f2c5acc8e7f29b7dfc98adf56",
+    "fuzzyTime.js": "caa11271514b4d702d5011e04f8fb014c055578ccaf0a644f3cb681b2a92c026",
 }
 SCHEMA_MESSAGE = (
     "Extension appears to use GSettings but no `.gschema.xml` file is included in the package."

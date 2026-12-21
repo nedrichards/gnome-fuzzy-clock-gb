@@ -1,134 +1,63 @@
-const HOURS = new Map([
-    [0, 'Midnight'],
-    [1, 'One'],
-    [2, 'Two'],
-    [3, 'Three'],
-    [4, 'Four'],
-    [5, 'Five'],
-    [6, 'Six'],
-    [7, 'Seven'],
-    [8, 'Eight'],
-    [9, 'Nine'],
-    [10, 'Ten'],
-    [11, 'Eleven'],
-    [12, 'Twelve'],
-    [13, 'One'],
-    [14, 'Two'],
-    [15, 'Three'],
-    [16, 'Four'],
-    [17, 'Five'],
-    [18, 'Six'],
-    [19, 'Seven'],
-    [20, 'Eight'],
-    [21, 'Nine'],
-    [22, 'Ten'],
-    [23, 'Eleven'],
-]);
+const HOURS = [
+    'Twelve', 'One', 'Two', 'Three', 'Four', 'Five',
+    'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven',
+];
 
-export function numberWords(num) {
-    const ones = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-    const teens = ['', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-    const tens = ['', 'Ten', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+const PREFIXES = [
+    '', 'Five Past', 'Ten Past', 'Quarter Past', 'Twenty Past', 'Twenty-five Past',
+    'Half', 'Twenty-five To', 'Twenty To', 'Quarter To', 'Ten To', 'Five To',
+];
 
-    const tensVal = Math.floor(num / 10) % 10;
-    const onesVal = num % 10;
-    const parts = [];
+function fuzzyWords(minutes) {
+    const minute = minutes % 60;
+    const hour = (Math.floor(minutes / 60) + (minute > 30 ? 1 : 0)) % 24;
+    const name = hour === 0 ? 'Midnight' : HOURS[hour % 12];
 
-    if (tensVal > 0) {
-        if (tensVal === 1 && num !== 10)
-            return teens[onesVal];
+    if (minute !== 0)
+        return `${PREFIXES[minute / 5]} ${name}`;
+    if (hour === 0)
+        return 'Midnight';
+    if (hour === 12)
+        return 'Noon';
 
-        if (onesVal > 0)
-            return `${tens[tensVal]}-${ones[onesVal].toLowerCase()}`;
-
-        parts.push(tens[tensVal]);
-    }
-
-    if (onesVal > 0 || num === 0)
-        parts.push(ones[onesVal]);
-
-    return parts.join(' ');
+    return `${name} O'Clock`;
 }
 
-export function fuzzyLines(hour, minute) {
-    let fuzzyHour = hour;
-    let fuzzyMinute = Math.floor((minute + 2) / 5) * 5;
-
-    if (fuzzyMinute > 55) {
-        fuzzyMinute = 0;
-        fuzzyHour = (fuzzyHour + 1) % 24;
-    }
-
-    let prefix = '';
-    let targetHour = fuzzyHour;
-
-    if (fuzzyMinute !== 0 && (fuzzyMinute >= 10 || fuzzyMinute === 5 || fuzzyHour === 0 || fuzzyHour === 12)) {
-        if (fuzzyMinute === 15) {
-            prefix = 'Quarter Past';
-        } else if (fuzzyMinute === 45) {
-            prefix = 'Quarter To';
-            targetHour = (fuzzyHour + 1) % 24;
-        } else if (fuzzyMinute === 30) {
-            prefix = 'Half';
-        } else if (fuzzyMinute < 30) {
-            prefix = `${numberWords(fuzzyMinute)} Past`;
-        } else {
-            prefix = `${numberWords(60 - fuzzyMinute)} To`;
-            targetHour = (fuzzyHour + 1) % 24;
-        }
-    }
-
-    const hourWords = HOURS.get(targetHour);
-
-    if (fuzzyMinute === 0 && targetHour === 12)
-        return ['Noon'];
-
-    if (fuzzyMinute === 0 && targetHour !== 0 && targetHour !== 12)
-        return [hourWords, "O'Clock"];
-
-    if (prefix)
-        return [prefix, hourWords];
-
-    return [hourWords];
-}
-
-export function fuzzyWords(hour, minute) {
-    return fuzzyLines(hour, minute).join(' ');
-}
-
-function roundDateToFuzzyTime(date) {
-    const rounded = new Date(date);
-    const fuzzyMinute = Math.floor((rounded.getMinutes() + 2) / 5) * 5;
-
-    if (fuzzyMinute > 55)
-        rounded.setHours(rounded.getHours() + 1, 0, 0, 0);
-    else
-        rounded.setMinutes(fuzzyMinute, 0, 0);
-
-    return rounded;
-}
-
-function buildDateLabel(date, {showDate = true, showWeekday = false, locale = 'en-GB'} = {}) {
+export function createPanelFormatter({showDate = true, showWeekday = false, locale = 'en-GB'} = {}) {
     const options = {};
-
     if (showWeekday)
         options.weekday = 'long';
-
     if (showDate) {
         options.day = 'numeric';
         options.month = 'long';
     }
 
-    if (Object.keys(options).length === 0)
-        return '';
+    let lastDay;
+    let lastMinutes;
+    let suffix = '';
+    let label;
 
-    return new Intl.DateTimeFormat(locale, options).format(date);
-}
+    return date => {
+        const minutes = date.getHours() * 60 + date.getMinutes();
+        const rounded = Math.floor((minutes + 2) / 5) * 5;
 
-export function buildPanelLabel(date, options = {}) {
-    const fuzzyDate = roundDateToFuzzyTime(date);
-    const dateLabel = buildDateLabel(fuzzyDate, options);
-    const phrase = fuzzyWords(date.getHours(), date.getMinutes());
+        if (showDate || showWeekday) {
+            // At 23:58 the phrase and its date both refer to tomorrow.
+            const day = rounded === 24 * 60
+                ? new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
+                : date;
+            const key = day.toDateString();
+            if (key !== lastDay) {
+                suffix = ` on ${new Intl.DateTimeFormat(locale, options).format(day)}`;
+                lastDay = key;
+                lastMinutes = undefined;
+            }
+        }
 
-    return dateLabel ? `${phrase} on ${dateLabel}` : phrase;
+        if (rounded !== lastMinutes) {
+            label = fuzzyWords(rounded) + suffix;
+            lastMinutes = rounded;
+        }
+        return label;
+    };
 }

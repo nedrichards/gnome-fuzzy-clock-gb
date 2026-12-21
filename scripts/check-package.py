@@ -16,7 +16,7 @@ VERSIONS = [str(n) for n in range(45, 52)]
 # Deliberately invalidate the schema exception on ANY runtime source change.
 # Re-review system-schema-only usage before refreshing these fingerprints.
 SCHEMA_SOURCES = {
-    "extension.js": "6241186700e89ef085f7916833ac1f19861238709c9ffc49a3877c30f54fe558",
+    "extension.js": "8f881e12d4c2320017fc4f44c9e233a1370b2bb0d05e517a660678b15e74334f",
     "fuzzyTime.js": "dbc82a3268797f18c2e6a1fddf942ddf7ae31e9deef36119eb50f85f96fa86ea",
 }
 SCHEMA_MESSAGE = (

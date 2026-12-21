@@ -26,11 +26,11 @@ jobs:
       - name: Install extension packaging tool
         run: |
           sudo apt-get update
-          sudo apt-get install -y gnome-shell gjs
+          sudo apt-get install -y gnome-shell gjs gir1.2-gnomedesktop-4.0
       - run: npm ci
-      - name: Load pure extension modules with native GJS
+      - name: Test clock lifecycle with native GJS
         run: |
-          gjs -m fuzzyTime.js
+          bash tests/lifecycle.sh
       - run: npm test
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
         with:
@@ -99,11 +99,11 @@ jobs:
       - name: Install extension packaging tool
         run: |
           sudo apt-get update
-          sudo apt-get install -y gnome-shell gjs
+          sudo apt-get install -y gnome-shell gjs gir1.2-gnomedesktop-4.0
       - run: npm ci
-      - name: Load pure extension modules with native GJS
+      - name: Test clock lifecycle with native GJS
         run: |
-          gjs -m fuzzyTime.js
+          bash tests/lifecycle.sh
       - run: npm test
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
         with:

@@ -7,54 +7,60 @@ import {buildPanelLabel} from './fuzzyTime.js';
 
 export default class FuzzyClockGbExtension extends Extension {
     enable() {
-        this._dateMenu = Main.panel.statusArea.dateMenu;
-        this._clockDisplay = this._dateMenu._clockDisplay;
-        this._clock = this._dateMenu._clock;
+        const dateMenu = Main.panel.statusArea.dateMenu;
+        if (!dateMenu?._clock || !dateMenu._clockDisplay)
+            throw new Error('GNOME Shell date menu clock or label is unavailable');
+
         this._settings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._clock = dateMenu._clock;
+        this._clockDisplay = dateMenu._clockDisplay;
         this._signalHandles = [];
-        this._isApplyingLabel = false;
 
-        this._signalHandles.push(
-            [this._clock, this._clock.connect('notify::clock', () => this._syncClockDisplay())],
-            [this._clockDisplay, this._clockDisplay.connect('notify::text', () => this._syncClockDisplay())],
-            [this._settings, this._settings.connect('changed::clock-show-date', () => this._syncClockDisplay())],
-            [this._settings, this._settings.connect('changed::clock-show-weekday', () => this._syncClockDisplay())]
-        );
+        // Shell binds clock to text first. Watching text as well would react
+        // to our own writes and compete with other label customisations.
+        try {
+            for (const [object, signal] of [
+                [this._clock, 'notify::clock'],
+                [this._settings, 'changed::clock-show-date'],
+                [this._settings, 'changed::clock-show-weekday'],
+            ]) {
+                const id = object.connect(signal, () => this._syncClockDisplay());
+                this._signalHandles.push([object, id]);
+            }
 
-        this._syncClockDisplay();
+            this._syncClockDisplay();
+        } catch (error) {
+            this.disable();
+            throw error;
+        }
     }
 
     disable() {
-        for (const [object, signalId] of this._signalHandles ?? []) {
-            if (signalId)
-                object.disconnect(signalId);
-        }
+        for (const [object, id] of this._signalHandles ?? [])
+            object.disconnect(id);
 
-        if (this._clockDisplay && this._clock)
-            this._clockDisplay.set_text(this._clock.clock);
-
+        const display = this._clockDisplay;
+        const clock = this._clock;
+        const lastLabel = this._lastLabel;
         this._signalHandles = null;
         this._settings = null;
         this._clock = null;
         this._clockDisplay = null;
-        this._dateMenu = null;
-        this._isApplyingLabel = false;
+        this._lastLabel = null;
+
+        if (display && display.text === lastLabel)
+            display.set_text(clock.clock);
     }
 
     _syncClockDisplay() {
-        if (!this._clockDisplay || !this._settings || this._isApplyingLabel)
-            return;
-
         const nextText = buildPanelLabel(new Date(), {
             showDate: this._settings.get_boolean('clock-show-date'),
             showWeekday: this._settings.get_boolean('clock-show-weekday'),
         });
 
-        if (this._clockDisplay.text === nextText)
-            return;
-
-        this._isApplyingLabel = true;
-        this._clockDisplay.set_text(nextText);
-        this._isApplyingLabel = false;
+        if (this._clockDisplay.text !== nextText) {
+            this._lastLabel = nextText;
+            this._clockDisplay.set_text(nextText);
+        }
     }
 }

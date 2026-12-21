@@ -5,7 +5,7 @@ Dependabot proposes npm, pip (shexli and its parser dependencies), and GitHub Ac
 ## Local package gate
 
 Install Node/npm, Python 3.14 with venv support, and `gnome-extensions`
-(Ubuntu: `sudo apt-get install gnome-shell python3-venv`). Use an isolated
+(Ubuntu: `sudo apt-get install gnome-shell gjs gir1.2-gnomedesktop-4.0 python3-venv`). Use an isolated
 environment; the analyzer is a development dependency and is never bundled:
 
 ```sh
@@ -14,6 +14,7 @@ python3.14 -m venv .venv-shexli
 . .venv-shexli/bin/activate
 python -m pip install -r requirements-shexli.txt
 npm test
+bash tests/lifecycle.sh
 python -m unittest discover -s tests -p 'test_*.py' -v
 npm run check:package
 ```
